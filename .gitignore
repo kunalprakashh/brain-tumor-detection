@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Dataset — too large for GitHub
+datasets/
+
+# Uploaded images (runtime temp files)
+uploads/
+
+# IDE
+.vscode/

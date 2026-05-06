@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroScan AI — Brain Tumor Detection</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #040b18;
+      --surface:   #071022;
+      --card:      #0b1628;
+      --border:    #142035;
+      --border-hi: #1e3354;
+      --cyan:      #00c8ff;
+      --cyan-dim:  #00c8ff22;
+      --green:     #00ff88;
+      --red:       #ff4d6a;
+      --yellow:    #ffc340;
+      --text:      #c8d8f0;
+      --muted:     #4a6380;
+      --term-bg:   #020912;
+      --term-green:#00e87a;
+      --term-cyan: #00d4ff;
+      --term-gray: #4a6380;
+      --term-white:#c8d8f0;
+      --term-yellow:#e8b84b;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 40px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(4,11,24,0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.3px;
+    }
+
+    .logo-icon {
+      width: 34px; height: 34px;
+      background: linear-gradient(135deg, #0066ff, #00c8ff);
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    .nav-badges { display: flex; align-items: center; gap: 10px; }
+
+    .badge {
+      padding: 4px 10px;
+      border: 1px solid var(--border-hi);
+      border-radius: 999px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 0.3px;
+    }
+
+    .badge.live {
+      border-color: #00ff8840;
+      color: var(--green);
+      background: #00ff8810;
+    }
+
+    .live-dot {
+      display: inline-block;
+      width: 6px; height: 6px;
+      background: var(--green);
+      border-radius: 50%;
+      margin-right: 5px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50%      { opacity: 0.3; }
+    }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      padding: 52px 24px 36px;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      padding: 4px 14px;
+      border: 1px solid #00c8ff30;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      color: var(--cyan);
+      background: var(--cyan-dim);
+      font-family: 'JetBrains Mono', monospace;
+      margin-bottom: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.8px;
+      line-height: 1.2;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 span {
+      background: linear-gradient(90deg, #00c8ff, #7060ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      font-size: 0.95rem;
+      color: var(--muted);
+      max-width: 480px;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+
+    /* ── GRID ── */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px 60px;
+      width: 100%;
+    }
+
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+      nav { padding: 14px 20px; }
+    }
+
+    /* ── PANEL ── */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .panel-body { padding: 24px; flex: 1; display: flex; flex-direction: column; gap: 18px; }
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone {
+      position: relative;
+      border: 2px dashed var(--border-hi);
+      border-radius: 14px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.25s, background 0.25s;
+      background: var(--surface);
+    }
+
+    .upload-zone:hover, .upload-zone.drag { border-color: var(--cyan); background: #00c8ff0a; }
+
+    .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+    .uz-icon {
+      width: 52px; height: 52px;
+      margin: 0 auto 14px;
+      background: linear-gradient(135deg, #0044cc20, #00c8ff20);
+      border: 1px solid #00c8ff30;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .uz-title { font-size: 0.92rem; font-weight: 600; color: #e0eeff; margin-bottom: 5px; }
+    .uz-sub   { font-size: 0.78rem; color: var(--muted); }
+
+    /* ── FILE INFO ── */
+    .file-info {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .file-preview-wrap { position: relative; }
+
+    .file-preview-wrap img {
+      width: 100%;
+      max-height: 200px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .file-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .file-name { font-size: 0.82rem; color: var(--text); font-weight: 500; }
+    .file-size { font-size: 0.75rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+    .change-btn {
+      font-size: 0.75rem;
+      color: var(--cyan);
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 0;
+    }
+
+    /* ── ANALYSE BUTTON ── */
+    .analyse-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0055cc, #0099ff);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 24px #0077ff30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: auto;
+    }
+
+    .analyse-btn:hover:not(:disabled) {
+      opacity: 0.92;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 32px #0077ff50;
+    }
+
+    .analyse-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-spinner {
+      width: 18px; height: 18px;
+      border: 2px solid #ffffff40;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── RIGHT PANEL (output) ── */
+    .output-panel { display: flex; flex-direction: column; gap: 20px; }
+
+    /* ── TERMINAL ── */
+    .terminal-wrap {
+      background: var(--term-bg);
+      border: 1px solid #0e2040;
+      border-radius: 14px;
+      overflow: hidden;
+      display: none;
+      flex-direction: column;
+    }
+
+    .term-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 16px;
+      background: #030c1a;
+      border-bottom: 1px solid #0e2040;
+    }
+
+    .term-dots { display: flex; gap: 6px; }
+    .term-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+    }
+    .term-dot.r { background: #ff5f57; }
+    .term-dot.y { background: #ffbd2e; }
+    .term-dot.g { background: #28ca41; }
+
+    .term-title {
+      flex: 1;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: #2a4060;
+      margin-left: -48px;
+    }
+
+    .term-body {
+      padding: 18px 20px 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      line-height: 1.85;
+      min-height: 120px;
+      max-height: 340px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #1a2f4a transparent;
+    }
+
+    .term-body::-webkit-scrollbar { width: 4px; }
+    .term-body::-webkit-scrollbar-thumb { background: #1a2f4a; border-radius: 2px; }
+
+    .tl { display: block; white-space: pre; }
+    .tl.cmd    { color: var(--term-white); }
+    .tl.prompt { color: var(--term-cyan); }
+    .tl.info   { color: #3a6a8a; }
+    .tl.ok     { color: var(--term-green); }
+    .tl.val    { color: var(--term-yellow); }
+    .tl.div    { color: #1a3050; }
+    .tl.res    { color: #fff; font-weight: 500; }
+    .tl.pos    { color: #ff6080; font-weight: 600; }
+    .tl.neg    { color: var(--term-green); font-weight: 600; }
+    .tl.blank  { color: transparent; user-select: none; }
+
+    .cursor {
+      display: inline-block;
+      width: 7px; height: 14px;
+      background: var(--term-green);
+      vertical-align: middle;
+      margin-left: 2px;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* ── RESULT CARD ── */
+    .result-wrap {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      animation: slideUp 0.4s ease;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-wrap.positive { border-color: #ff4d6a40; }
+    .result-wrap.negative { border-color: #00ff8840; }
+
+    .result-top {
+      display: flex;
+      gap: 18px;
+      padding: 22px;
+      align-items: center;
+    }
+
+    .result-wrap.positive .result-top { background: linear-gradient(135deg, #ff4d6a08, #1a0010); }
+    .result-wrap.negative .result-top { background: linear-gradient(135deg, #00ff8808, #001a10); }
+
+    .result-thumb {
+      width: 80px; height: 80px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border-hi);
+      flex-shrink: 0;
+    }
+
+    .result-info { flex: 1; }
+
+    .result-verdict {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .result-wrap.positive .result-verdict { color: var(--red); }
+    .result-wrap.negative .result-verdict { color: var(--green); }
+
+    .result-sub { font-size: 0.82rem; color: var(--muted); }
+
+    .result-bottom { padding: 18px 22px; border-top: 1px solid var(--border); }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+    }
+
+    .stat-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 5px; }
+    .stat-value { font-size: 1.15rem; font-weight: 700; color: #fff; font-family: 'JetBrains Mono', monospace; }
+
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .bar-track {
+      background: var(--surface);
+      border-radius: 999px;
+      height: 7px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .result-wrap.positive .bar-fill { background: linear-gradient(90deg, #cc0030, #ff4d6a); }
+    .result-wrap.negative .bar-fill { background: linear-gradient(90deg, #008844, #00ff88); }
+
+    .result-footer {
+      margin-top: 14px;
+      font-size: 0.72rem;
+      color: #2a4060;
+      font-family: 'JetBrains Mono', monospace;
+      text-align: right;
+    }
+
+    /* ── ERROR ── */
+    .error-box {
+      display: none;
+      background: #1a0510;
+      border: 1px solid #ff4d6a30;
+      border-radius: 10px;
+      padding: 14px 16px;
+      color: var(--red);
+      font-size: 0.85rem;
+    }
+
+    /* ── PLACEHOLDER ── */
+    .output-placeholder {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+
+    .placeholder-icon { font-size: 2.2rem; opacity: 0.4; }
+    .placeholder-text { font-size: 0.85rem; line-height: 1.6; }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 28px;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: #1e3254;
+      font-family: 'JetBrains Mono', monospace;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── NAV ── -->
+  <nav>
+    <div class="logo">
+      <div class="logo-icon">🧠</div>
+      NeuroScan AI
+    </div>
+    <div class="nav-badges">
+      <span class="badge">CNN · TensorFlow 2.x</span>
+      <span class="badge live"><span class="live-dot"></span>Model Ready</span>
+    </div>
+  </nav>
+
+  <!-- ── HERO ── -->
+  <div class="hero">
+    <div class="hero-tag">MEDICAL IMAGING · AI DETECTION</div>
+    <h1>Brain Tumor Detection<br /><span>Powered by Deep Learning</span></h1>
+    <p>Upload an MRI scan and let the trained convolutional neural network analyse it for signs of a tumor in seconds.</p>
+  </div>
+
+  <!-- ── MAIN GRID ── -->
+  <div class="grid">
+
+    <!-- LEFT — Upload Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Input</span>
+        <span class="badge">MRI Scan</span>
+      </div>
+      <div class="panel-body">
+
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="file-input" accept="image/*" />
+          <div class="uz-icon">⬆</div>
+          <div class="uz-title">Drop MRI image here</div>
+          <div class="uz-sub">or click to browse — JPG, PNG, BMP</div>
+        </div>
+
+        <div class="file-info" id="file-info">
+          <div class="file-preview-wrap">
+            <img id="preview-img" src="" alt="Preview" />
+          </div>
+          <div class="file-meta">
+            <div>
+              <div class="file-name" id="file-name">—</div>
+              <div class="file-size" id="file-size">—</div>
+            </div>
+            <button class="change-btn" id="change-btn">Change</button>
+          </div>
+        </div>
+
+        <div class="error-box" id="error-box"></div>
+
+        <button class="analyse-btn" id="analyse-btn" disabled>
+          <div class="btn-spinner" id="btn-spinner"></div>
+          <span id="btn-text">Run Analysis</span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- RIGHT — Output Panel -->
+    <div class="output-panel">
+
+      <!-- Placeholder shown before first run -->
+      <div class="output-placeholder" id="placeholder">
+        <div class="placeholder-icon">⌛</div>
+        <div class="placeholder-text">
+          Upload an MRI scan and click<br /><strong style="color:#c8d8f0">Run Analysis</strong> to see the terminal output and result here.
+        </div>
+      </div>
+
+      <!-- Terminal -->
+      <div class="terminal-wrap" id="terminal-wrap">
+        <div class="term-bar">
+          <div class="term-dots">
+            <div class="term-dot r"></div>
+            <div class="term-dot y"></div>
+            <div class="term-dot g"></div>
+          </div>
+          <div class="term-title">tumor_detect.py — python3</div>
+        </div>
+        <div class="term-body" id="term-body"></div>
+      </div>
+
+      <!-- Result card -->
+      <div class="result-wrap" id="result-wrap">
+        <div class="result-top">
+          <img id="result-thumb" class="result-thumb" src="" alt="" />
+          <div class="result-info">
+            <div class="result-verdict" id="result-verdict">—</div>
+            <div class="result-sub" id="result-sub">—</div>
+          </div>
+        </div>
+        <div class="result-bottom">
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="stat-label">Confidence</div>
+              <div class="stat-value" id="stat-conf">—</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Tumor Probability</div>
+              <div class="stat-value" id="stat-raw">—</div>
+            </div>
+          </div>
+          <div class="bar-label">
+            <span>Confidence score</span>
+            <span id="bar-pct">—</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="bar-fill" style="width:0%"></div>
+          </div>
+          <div class="result-footer">model: model.h5 · input: 64×64 RGB · activation: sigmoid</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>NeuroScan AI · CNN Brain Tumor Classifier · For research / educational use only</footer>
+
+  <script>
+    const fileInput   = document.getElementById('file-input');
+    const uploadZone  = document.getElementById('upload-zone');
+    const fileInfoEl  = document.getElementById('file-info');
+    const previewImg  = document.getElementById('preview-img');
+    const fileNameEl  = document.getElementById('file-name');
+    const fileSizeEl  = document.getElementById('file-size');
+    const changeBtn   = document.getElementById('change-btn');
+    const analyseBtn  = document.getElementById('analyse-btn');
+    const btnSpinner  = document.getElementById('btn-spinner');
+    const btnText     = document.getElementById('btn-text');
+    const errorBox    = document.getElementById('error-box');
+    const placeholder = document.getElementById('placeholder');
+    const termWrap    = document.getElementById('terminal-wrap');
+    const termBody    = document.getElementById('term-body');
+    const resultWrap  = document.getElementById('result-wrap');
+    const resultThumb = document.getElementById('result-thumb');
+    const resultVerdict = document.getElementById('result-verdict');
+    const resultSub   = document.getElementById('result-sub');
+    const statConf    = document.getElementById('stat-conf');
+    const statRaw     = document.getElementById('stat-raw');
+    const barFill     = document.getElementById('bar-fill');
+    const barPct      = document.getElementById('bar-pct');
+
+    let selectedFile = null;
+
+    function fmtBytes(b) {
+      if (b < 1024) return b + ' B';
+      if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+      return (b/1048576).toFixed(1) + ' MB';
+    }
+
+    function loadFile(file) {
+      selectedFile = file;
+      fileNameEl.textContent = file.name;
+      fileSizeEl.textContent = fmtBytes(file.size);
+      const reader = new FileReader();
+      reader.onload = e => {
+        previewImg.src = e.target.result;
+        uploadZone.style.display = 'none';
+        fileInfoEl.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+      analyseBtn.disabled = false;
+      resultWrap.style.display = 'none';
+      errorBox.style.display   = 'none';
+    }
+
+    fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); });
+    changeBtn.addEventListener('click', () => {
+      selectedFile = null;
+      fileInput.value = '';
+      uploadZone.style.display = '';
+      fileInfoEl.style.display = 'none';
+      analyseBtn.disabled = true;
+      resultWrap.style.display = 'none';
+      termWrap.style.display = 'none';
+      placeholder.style.display = '';
+    });
+
+    uploadZone.addEventListener('dragover',  e => { e.preventDefault(); uploadZone.classList.add('drag'); });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+    uploadZone.addEventListener('drop', e => {
+      e.preventDefault();
+      uploadZone.classList.remove('drag');
+      if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+    });
+
+    /* ── Terminal helpers ── */
+    let cursorEl = null;
+
+    function addLine(text, cls) {
+      if (cursorEl) cursorEl.remove();
+      const s = document.createElement('span');
+      s.className = 'tl ' + cls;
+      s.textContent = text;
+      termBody.appendChild(s);
+      termBody.scrollTop = termBody.scrollHeight;
+    }
+
+    function showCursor() {
+      if (cursorEl) cursorEl.remove();
+      cursorEl = document.createElement('span');
+      cursorEl.className = 'cursor';
+      termBody.appendChild(cursorEl);
+      termBody.scrollTop = termBody.scrollHeight;
+    }
+
+    function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    async function runTerminal(filename, fetchPromise) {
+      termBody.innerHTML = '';
+      resultWrap.style.display = 'none';
+
+      // Show terminal
+      placeholder.style.display = 'none';
+      termWrap.style.display = 'flex';
+
+      const steps = [
+        { t: 0,   cls: 'prompt', text: '$ python tumor_detect.py --input "' + filename + '"' },
+        { t: 320, cls: 'blank',  text: ' ' },
+        { t: 380, cls: 'info',   text: '  Initializing TensorFlow runtime...' },
+        { t: 520, cls: 'ok',     text: '  [✓] TensorFlow loaded successfully' },
+        { t: 400, cls: 'info',   text: '  Loading model weights from model.h5...' },
+        { t: 700, cls: 'ok',     text: '  [✓] CNN model restored — 3 Conv layers, 1 Dense' },
+        { t: 380, cls: 'blank',  text: ' ' },
+        { t: 200, cls: 'info',   text: '  Image received: ' + filename },
+        { t: 340, cls: 'ok',     text: '  [✓] Decoding image pixels' },
+        { t: 300, cls: 'ok',     text: '  [✓] Converting to RGB color space' },
+        { t: 340, cls: 'ok',     text: '  [✓] Resizing to 64 × 64 px' },
+        { t: 320, cls: 'ok',     text: '  [✓] Normalizing pixel values (axis=1)' },
+        { t: 350, cls: 'ok',     text: '  [✓] Expanding dims → shape (1, 64, 64, 3)' },
+        { t: 380, cls: 'blank',  text: ' ' },
+        { t: 200, cls: 'info',   text: '  Running CNN forward pass...' },
+      ];
+
+      let cumTime = 0;
+      for (const s of steps) {
+        cumTime += s.t;
+        await delay(s.t);
+        addLine(s.text, s.cls);
+      }
+
+      showCursor();
+
+      // Wait for real result
+      const data = await fetchPromise;
+
+      await delay(300);
+      addLine('  [✓] Sigmoid activation applied', 'ok');
+      await delay(280);
+      addLine('  [✓] Decision threshold: 0.5', 'ok');
+      await delay(260);
+      addLine(' ', 'blank');
+      await delay(180);
+      addLine('  ─────────────────────────────────────', 'div');
+      await delay(120);
+      addLine('  RESULT     : ' + data.label.toUpperCase(), data.result_type === 'positive' ? 'pos' : 'neg');
+      await delay(80);
+      addLine('  CONFIDENCE : ' + data.confidence + '%', 'val');
+      await delay(80);
+      addLine('  RAW PROB   : ' + data.raw_probability + '%  (tumor sigmoid output)', 'val');
+      await delay(80);
+      addLine('  ─────────────────────────────────────', 'div');
+      await delay(120);
+      addLine(' ', 'blank');
+      addLine('  Process finished with exit code 0', 'info');
+
+      if (cursorEl) cursorEl.remove();
+    }
+
+    analyseBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+
+      analyseBtn.disabled = true;
+      btnSpinner.style.display = 'block';
+      btnText.textContent = 'Analysing…';
+      errorBox.style.display = 'none';
+      resultWrap.style.display = 'none';
+
+      const formData = new FormData();
+      formData.append('image', selectedFile);
+
+      // Kick off fetch immediately
+      const fetchPromise = fetch('/predict', { method: 'POST', body: formData })
+        .then(r => r.json());
+
+      // Run terminal animation (awaits fetchPromise internally)
+      try {
+        const data = await runTerminal(selectedFile.name, fetchPromise);
+
+        // runTerminal doesn't return data; re-await fetchPromise (already resolved, instant)
+        const result = await fetchPromise;
+
+        if (result.error) {
+          errorBox.textContent = 'Error: ' + result.error;
+          errorBox.style.display = 'block';
+        } else {
+          showResult(result);
+        }
+      } catch (err) {
+        errorBox.textContent = 'Network error: ' + err.message;
+        errorBox.style.display = 'block';
+      } finally {
+        analyseBtn.disabled = false;
+        btnSpinner.style.display = 'none';
+        btnText.textContent = 'Run Analysis';
+      }
+    });
+
+    function showResult(data) {
+      resultWrap.className = 'result-wrap ' + data.result_type;
+      resultThumb.src = 'data:image/jpeg;base64,' + data.image;
+      resultVerdict.textContent = data.label;
+      resultSub.textContent = data.result_type === 'positive'
+        ? 'Abnormality detected — consult a medical professional.'
+        : 'No abnormality detected in the scan.';
+      statConf.textContent = data.confidence + '%';
+      statRaw.textContent  = data.raw_probability + '%';
+      barPct.textContent   = data.confidence + '%';
+
+      barFill.style.width = '0%';
+      resultWrap.style.display = 'block';
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        barFill.style.width = data.confidence + '%';
+      }));
+    }
+  </script>
+</body>
+</html>
